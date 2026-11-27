@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Asistencia - Hypermarket SLWA C.A.</title>
+  <style>
+    :root {
+      --slwa-green-dark: #1B4D2E;
+      --slwa-green-medium: #3C8038;
+      --slwa-green-light: #75A438;
+      --slwa-gold: #C59B27;
+      --slwa-gold-light: #E5C558;
+      --slwa-bg: #F9FBF9;
+      --slwa-text: #222222;
+      --card-bg: #ffffff;
+      --danger-color: #c0392b;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: var(--slwa-bg);
+      color: var(--slwa-text);
+    }
+
+    .banner {
+      background: linear-gradient(135deg, var(--slwa-green-dark), var(--slwa-green-medium));
+      color: white;
+      text-align: center;
+      padding: 22px 15px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+      border-bottom: 4px solid var(--slwa-gold);
+    }
+
+    .banner h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .banner p {
+      margin: 5px 0 0 0;
+      font-size: 13px;
+      color: var(--slwa-gold-light);
+      font-weight: 500;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 20px auto;
+      padding: 0 15px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+      border-top: 5px solid var(--slwa-green-dark);
+    }
+
+    h2 {
+      text-align: center;
+      color: var(--slwa-green-dark);
+      margin-top: 0;
+      margin-bottom: 20px;
+      font-size: 20px;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      color: var(--slwa-green-dark);
+      font-size: 14px;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 15px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+      box-sizing: border-box;
+      background-color: var(--slwa-bg);
+      color: var(--slwa-text);
+    }
+
+    select:focus, input:focus {
+      border-color: var(--slwa-gold);
+      outline: none;
+      background-color: #fff;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    button {
+      flex: 1;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: white;
+      transition: background-color 0.2s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .btn-in { background-color: var(--slwa-green-medium); }
+    .btn-in:hover:not(:disabled) { background-color: var(--slwa-green-dark); }
+
+    .btn-out { background-color: var(--slwa-gold); }
+    .btn-out:hover:not(:disabled) { background-color: #b08920; }
+
+    button:disabled {
+      background-color: #e0e0e0;
+      color: #999999;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    #status {
+      margin-top: 18px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 12px;
+      border-radius: 6px;
+      background-color: var(--slwa-bg);
+      border: 1px solid #e2e8e2;
+      line-height: 1.45;
+    }
+
+    .admin-section {
+      margin-top: 25px;
+      padding-top: 15px;
+      border-top: 1px dashed #ccc;
+      text-align: center;
+    }
+
+    .admin-btn {
+      background-color: var(--slwa-green-dark);
+      color: white;
+      font-size: 12px;
+      padding: 8px 14px;
+      width: auto;
+      margin: 5px;
+    }
+    .admin-btn:hover { background-color: var(--slwa-green-medium); }
+  </style>
+</head>
+<body>
+
+  <div class="banner">
+    <h1>Hypermarket SLWA C.A.</h1>
+    <p>Sistema de Control de Asistencia y Geocercas</p>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h2>Registro de Personal</h2>
+
+      <label for="empleado">Selecciona tu Nombre:</label>
+      <select id="empleado" onchange="alSeleccionarEmpleado()">
+        <option value="">-- Cargando empleados... --</option>
+      </select>
+
+      <label for="pinEmpleado">Código / PIN Personal:</label>
+      <input type="password" id="pinEmpleado" placeholder="Últimos 4 dígitos de su Cédula (o PIN)" maxlength="4" oninput="verificarCampos()">
+
+      <label for="sucursal">Selecciona la Sucursal:</label>
+      <select id="sucursal" onchange="verificarCampos()">
+        <option value="">-- Cargando sucursales... --</option>
+      </select>
+
+      <label for="turno">Selecciona tu Turno:</label>
+      <select id="turno" onchange="verificarCampos()">
+        <option value="">-- Cargando turnos... --</option>
+      </select>
+
+      <div class="btn-group">
+        <button id="btnEntrada" class="btn-in" onclick="iniciarVerificacionBiometrica('ENTRADA')" disabled>Entrada</button>
+        <button id="btnSalida" class="btn-out" onclick="iniciarVerificacionBiometrica('SALIDA')" disabled>Salida</button>
+      </div>
+
+      <div id="status">Cargando empleados y configuración desde Google Sheets...</div>
+
+      <div class="admin-section">
+        <button class="admin-btn" onclick="solicitarDesbloqueo()">🔓 Llegada Tarde (Admin)</button>
+        <button class="admin-btn" onclick="reiniciarDispositivoAdmin()">📱 Resetear Dispositivo (Admin)</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwPIuIEEgfzPrpM1OKNIFX_K3Oku8Qj9f3PiQXG80e7lj1n3cBX12NDe0mP-H2copQ/exec";
+  const CACHE_EMPLEADOS_KEY = "slwa_asistencia_empleados_v1";
+  const CACHE_CONFIG_KEY = "slwa_asistencia_config_v1";
+  const DEVICE_OWNER_KEY = "slwa_dispositivo_propietario";
+  const DEVICE_OWNER_NAME_KEY = "slwa_dispositivo_propietario_nombre";
+
+  let EMPLEADOS_DATA = {};
+  let LOCACIONES = {};
+  let TURNOS_MAP = {};
+
+  let APP_CONFIG = {
+    radioMetros: 20,
+    toleranciaAntesMin: 10,
+    toleranciaDespuesSalidaMin: 30,
+    turnos: [
+      { nombre: "Turno 01", entrada: "07:00", salida: "15:00" },
+      { nombre: "Turno 02", entrada: "15:00", salida: "22:00" }
+    ],
+    sucursales: [
+      { nombre: "HyperMarket SLWA C.A. (Principal)", lat: 10.243544950163466, lng: -68.76970601509083 },
+      { nombre: "HyperMarket SLWA C.A. II", lat: 10.2483362545119, lng: -68.76544580796221 },
+      { nombre: "HyperMarket SLWA C.A. III", lat: 10.248189357346705, lng: -68.76978399165277 }
+    ]
+  };
+
+  const PIN_ADMIN = "1984";
+  let estadoForzadoTarde = false;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    aplicarConfiguracion(APP_CONFIG);
+    cargarEmpleadosYConfigDesdeSheets();
+  });
+
+  function parseHHMM(hhmm) {
+    const parts = String(hhmm || "").trim().split(":");
+    if (parts.length < 2) return null;
+    const h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    if (isNaN(h) || isNaN(m)) return null;
+    return h * 60 + m;
+  }
+
+  function formatMinutes12h(totalMin) {
+    const norm = ((totalMin % 1440) + 1440) % 1440;
+    let h = Math.floor(norm / 60);
+    const m = String(norm % 60).padStart(2, "0");
+    const ampm = h >= 12 ? "pm" : "am";
+    h = h % 12;
+    if (h === 0) h = 12;
+    return `${String(h).padStart(2, "0")}:${m} ${ampm}`;
+  }
+
+  function isTimeInRange(nowMin, startMin, endMin) {
+    const s = ((startMin % 1440) + 1440) % 1440;
+    const e = ((endMin % 1440) + 1440) % 1440;
+    if (s <= e) {
+      return nowMin >= s && nowMin <= e;
+    }
+    return nowMin >= s || nowMin <= e;
+  }
+
+  function aplicarConfiguracion(cfg) {
+    if (!cfg || typeof cfg !== "object") return;
+    APP_CONFIG = Object.assign({}, APP_CONFIG, cfg);
+
+    const selSuc = document.getElementById("sucursal");
+    const sucActual = selSuc.value;
+    LOCACIONES = {};
+    selSuc.innerHTML = `<option value="">-- Seleccionar Sucursal --</option>`;
+
+    (APP_CONFIG.sucursales || []).forEach(s => {
+      if (!s || !s.nombre) return;
+      LOCACIONES[s.nombre] = { lat: Number(s.lat), lng: Number(s.lng) };
+      const opt = document.createElement("option");
+      opt.value = s.nombre;
+      opt.textContent = s.nombre;
+      selSuc.appendChild(opt);
+    });
+    if (sucActual && LOCACIONES[sucActual]) selSuc.value = sucActual;
+
+    const selTur = document.getElementById("turno");
+    const turActual = selTur.value;
+    TURNOS_MAP = {};
+    selTur.innerHTML = `<option value="">-- Seleccionar Turno --</option>`;
+
+    (APP_CONFIG.turnos || []).forEach(t => {
+      if (!t || !t.nombre) return;
+      TURNOS_MAP[t.nombre] = t;
+      const eMin = parseHHMM(t.entrada);
+      const sMin = parseHHMM(t.salida);
+      const labelHora = (eMin !== null && sMin !== null)
+        ? ` (${formatMinutes12h(eMin)} - ${formatMinutes12h(sMin)})`
+        : "";
+      const opt = document.createElement("option");
+      opt.value = t.nombre;
+      opt.textContent = `${t.nombre}${labelHora}`;
+      selTur.appendChild(opt);
+    });
+    if (turActual && TURNOS_MAP[turActual]) selTur.value = turActual;
+  }
+
+  function obtenerFechaHoyClave() {
+    const d = new Date();
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  function obtenerUltimoMarcajeLocal(empInfo) {
+    const clave = `slwa_marcaje_${empInfo.id || empInfo.nombre}_${obtenerFechaHoyClave()}`;
+    return localStorage.getItem(clave) || "";
+  }
+
+  function guardarUltimoMarcajeLocal(empInfo, accion) {
+    const clave = `slwa_marcaje_${empInfo.id || empInfo.nombre}_${obtenerFechaHoyClave()}`;
+    localStorage.setItem(clave, accion);
+  }
+
+  async function cargarEmpleadosYConfigDesdeSheets() {
+    const selectEmpleado = document.getElementById("empleado");
+    const statusDiv = document.getElementById("status");
+
+    try {
+      const cachedCfg = JSON.parse(localStorage.getItem(CACHE_CONFIG_KEY) || "null");
+      if (cachedCfg) aplicarConfiguracion(cachedCfg);
+      const cachedEmp = JSON.parse(localStorage.getItem(CACHE_EMPLEADOS_KEY) || "[]");
+      if (Array.isArray(cachedEmp) && cachedEmp.length > 0) {
+        poblarSelectEmpleados(cachedEmp);
+      }
+    } catch (e) {}
+
+    try {
+      const res = await fetch(`${SCRIPT_URL}?module=asistencia&action=getEmpleados&_t=${Date.now()}`);
+      const rawText = await res.text();
+      let json;
+
+      try {
+        json = JSON.parse(rawText);
+      } catch (parseErr) {
+        throw new Error("El servidor no devolvió JSON. Verifica que la implementación tenga acceso 'Cualquier usuario'.");
+      }
+
+      if (json && json.status === "ok" && Array.isArray(json.empleados)) {
+        if (json.config) {
+          localStorage.setItem(CACHE_CONFIG_KEY, JSON.stringify(json.config));
+          aplicarConfiguracion(json.config);
+        }
+        localStorage.setItem(CACHE_EMPLEADOS_KEY, JSON.stringify(json.empleados));
+        poblarSelectEmpleados(json.empleados);
+        verificarCampos();
+
+        statusDiv.style.color = "var(--slwa-text)";
+        statusDiv.innerText = json.empleados.length > 0
+          ? "Seleccione su nombre e ingrese su PIN personal (últimos 4 dígitos de su Cédula)."
+          : "La hoja 'Empleados' está conectada pero aún no tiene trabajadores registrados.";
+      } else {
+        throw new Error(json && json.message ? json.message : "Error desconocido al leer empleados.");
+      }
+    } catch (err) {
+      console.error(err);
+      if (Object.keys(EMPLEADOS_DATA).length === 0) {
+        selectEmpleado.innerHTML = `<option value="">-- Error al cargar empleados --</option>`;
+        statusDiv.style.color = "var(--danger-color)";
+        statusDiv.innerText = "❌ " + err.message;
+      } else {
+        statusDiv.style.color = "var(--slwa-text)";
+        statusDiv.innerText = "Seleccione su nombre e ingrese su PIN personal.";
+      }
+    }
+  }
+
+  function poblarSelectEmpleados(lista) {
+    const selectEmpleado = document.getElementById("empleado");
+    const valorActual = selectEmpleado.value;
+    EMPLEADOS_DATA = {};
+
+    selectEmpleado.innerHTML = `<option value="">-- Seleccionar Empleado --</option>`;
+
+    lista.forEach(emp => {
+      if (!emp || !emp.nombre) return;
+      EMPLEADOS_DATA[emp.nombre] = emp;
+      const opt = document.createElement("option");
+      opt.value = emp.nombre;
+      opt.textContent = emp.id ? `${emp.nombre} (${emp.id})` : emp.nombre;
+      selectEmpleado.appendChild(opt);
+    });
+
+    if (valorActual && EMPLEADOS_DATA[valorActual]) {
+      selectEmpleado.value = valorActual;
+    }
+  }
+
+  function alSeleccionarEmpleado() {
+    const nombre = document.getElementById("empleado").value;
+    const emp = EMPLEADOS_DATA[nombre];
+
+    if (emp) {
+      if (emp.sucursal && LOCACIONES[emp.sucursal]) {
+        document.getElementById("sucursal").value = emp.sucursal;
+      }
+      if (emp.horario) {
+        const empHor = emp.horario.toLowerCase();
+        const turnoMatch = (APP_CONFIG.turnos || []).find(
+          t => empHor.indexOf(String(t.nombre || "").toLowerCase()) !== -1
+        );
+        if (turnoMatch) {
+          document.getElementById("turno").value = turnoMatch.nombre;
+        }
+      }
+    }
+    verificarCampos();
+  }
+
+  function calcularDistancia(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  function verificarCampos() {
+    const empleado = document.getElementById("empleado").value;
+    const pinIngresado = document.getElementById("pinEmpleado").value.trim();
+    const sucursal = document.getElementById("sucursal").value;
+    const turno = document.getElementById("turno").value;
+    const btnEntrada = document.getElementById("btnEntrada");
+    const btnSalida = document.getElementById("btnSalida");
+    const statusDiv = document.getElementById("status");
+
+    const empInfo = EMPLEADOS_DATA[empleado];
+
+    if (!empleado || !empInfo || !empInfo.pin || pinIngresado !== empInfo.pin || !sucursal || !turno) {
+      btnEntrada.disabled = true;
+      btnSalida.disabled = true;
+      if (empleado && empInfo && pinIngresado.length === 4 && pinIngresado !== empInfo.pin) {
+        statusDiv.style.color = "var(--danger-color)";
+        statusDiv.innerText = "❌ PIN personal incorrecto.";
+      } else {
+        statusDiv.style.color = "var(--slwa-text)";
+        statusDiv.innerText = "Seleccione su nombre, ingrese su PIN, sucursal y turno.";
+      }
+      return;
+    }
+
+    const idDispositivoActual = obtenerIdDispositivoUnico();
+    const identificadorEmpleado = empInfo.id || empleado;
+
+    const propietarioLocal = localStorage.getItem(DEVICE_OWNER_KEY);
+    const propietarioLocalNombre = localStorage.getItem(DEVICE_OWNER_NAME_KEY);
+
+    if (propietarioLocal && propietarioLocal !== identificadorEmpleado) {
+      btnEntrada.disabled = true;
+      btnSalida.disabled = true;
+      statusDiv.style.color = "var(--danger-color)";
+      statusDiv.innerText = `🚫 Este teléfono ya está vinculado exclusivamente a ${propietarioLocalNombre || propietarioLocal}. No se pueden registrar 2 empleados desde un mismo dispositivo.`;
+      return;
+    }
+
+    const otroDuenoEnSheets = Object.values(EMPLEADOS_DATA).find(
+      e => e.deviceId && e.deviceId === idDispositivoActual && (e.id || e.nombre) !== identificadorEmpleado
+    );
+    if (otroDuenoEnSheets) {
+      btnEntrada.disabled = true;
+      btnSalida.disabled = true;
+      statusDiv.style.color = "var(--danger-color)";
+      statusDiv.innerText = `🚫 Dispositivo bloqueado: ya está asignado en el sistema a ${otroDuenoEnSheets.nombre}.`;
+      return;
+    }
+
+    if (empInfo.deviceId && empInfo.deviceId !== idDispositivoActual) {
+      btnEntrada.disabled = true;
+      btnSalida.disabled = true;
+      statusDiv.style.color = "var(--danger-color)";
+      statusDiv.innerText = "🚫 Este empleado ya está vinculado a otro teléfono celular (o intenta usar modo incógnito).";
+      return;
+    }
+
+    const turnoObj = TURNOS_MAP[turno];
+    if (!turnoObj) {
+      btnEntrada.disabled = true;
+      btnSalida.disabled = true;
+      statusDiv.style.color = "var(--danger-color)";
+      statusDiv.innerText = "❌ Turno no encontrado en la configuración.";
+      return;
+    }
+
+    const entradaMin = parseHHMM(turnoObj.entrada);
+    const salidaMin = parseHHMM(turnoObj.salida);
+    const tolAntes = Number(APP_CONFIG.toleranciaAntesMin ?? 10);
+    const tolDespuesSalida = Number(APP_CONFIG.toleranciaDespuesSalidaMin ?? 30);
+
+    const entradaInicio = entradaMin - tolAntes;
+    const entradaFin = entradaMin;
+    const salidaInicio = salidaMin - tolAntes;
+    const salidaFin = salidaMin + tolDespuesSalida;
+
+    const ahora = new Date();
+    const tiempoMinutosActual = ahora.getHours() * 60 + ahora.getMinutes();
+
+    const entradaPermitida = isTimeInRange(tiempoMinutosActual, entradaInicio, entradaFin);
+    const salidaPermitida = isTimeInRange(tiempoMinutosActual, salidaInicio, salidaFin);
+
+    let esTarde = false;
+    if (!entradaPermitida && !salidaPermitida) {
+      if (entradaFin < salidaInicio) {
+        esTarde = tiempoMinutosActual > entradaFin && tiempoMinutosActual < salidaInicio;
+      } else {
+        esTarde = tiempoMinutosActual > entradaFin || tiempoMinutosActual < salidaInicio;
+      }
+    }
+
+    const ultimoMarcaje = empInfo.ultimoMarcajeHoy || obtenerUltimoMarcajeLocal(empInfo);
+    const yaMarcoEntrada = (ultimoMarcaje === "ENTRADA");
+
+    if (estadoForzadoTarde && !yaMarcoEntrada) {
+      btnEntrada.disabled = false;
+      btnSalida.disabled = !salidaPermitida;
+      statusDiv.style.color = "var(--slwa-gold)";
+      statusDiv.innerText = "⚠️ Acceso habilitado por el Administrador (Llegada Tarde).";
+      return;
+    }
+
+    if (yaMarcoEntrada) {
+      btnEntrada.disabled = true;
+      btnSalida.disabled = !salidaPermitida;
+      if (salidaPermitida) {
+        statusDiv.style.color = "var(--slwa-green-medium)";
+        statusDiv.innerText = "✅ Entrada ya registrada. Botón de Salida habilitado.";
+      } else {
+        statusDiv.style.color = "var(--slwa-gold)";
+        statusDiv.innerText = `ℹ️ Entrada ya registrada hoy. Botón Entrada bloqueado hasta registrar Salida (${formatMinutes12h(salidaInicio)} - ${formatMinutes12h(salidaFin)}).`;
+      }
+      return;
+    }
+
+    btnEntrada.disabled = !entradaPermitida;
+    btnSalida.disabled = !salidaPermitida;
+
+    const rangoTexto = `Entrada: ${formatMinutes12h(entradaInicio)} - ${formatMinutes12h(entradaFin)} | Salida: ${formatMinutes12h(salidaInicio)} - ${formatMinutes12h(salidaFin)}`;
+
+    if (esTarde) {
+      statusDiv.style.color = "var(--danger-color)";
+      statusDiv.innerText = `❌ Horario de entrada vencido. Solicite desbloqueo de administrador.\n(${rangoTexto})`;
+    } else if (!entradaPermitida && !salidaPermitida) {
+      statusDiv.style.color = "var(--slwa-text)";
+      statusDiv.innerText = `⏳ Fuera de horario permitido.\n(${rangoTexto})`;
+    } else {
+      statusDiv.style.color = "var(--slwa-green-medium)";
+      statusDiv.innerText = "✅ Dispositivo verificado y botones habilitados.";
+    }
+  }
+
+  function obtenerIdDispositivoUnico() {
+    let deviceId = localStorage.getItem("slwa_unique_device_id");
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).substring(2) + Date.now().toString(36);
+      localStorage.setItem("slwa_unique_device_id", deviceId);
+    }
+    return deviceId;
+  }
+
+  function solicitarDesbloqueo() {
+    const pin = prompt("Ingrese el PIN de Administrador para habilitar la entrada tarde:");
+    if (pin === PIN_ADMIN) {
+      estadoForzadoTarde = true;
+      verificarCampos();
+      alert("¡Acceso desbloqueado con éxito!");
+    } else if (pin !== null) {
+      alert("PIN incorrecto.");
+    }
+  }
+
+  async function reiniciarDispositivoAdmin() {
+    const pin = prompt("Ingrese el PIN de Administrador para desvincular un teléfono:");
+    if (pin === PIN_ADMIN) {
+      const consulta = prompt("Ingrese el Nombre exacto o ID Único (Ej: EMP-0001) del empleado a desvincular:");
+      if (consulta) {
+        const q = consulta.trim();
+        localStorage.removeItem(DEVICE_OWNER_KEY);
+        localStorage.removeItem(DEVICE_OWNER_NAME_KEY);
+
+        try {
+          const res = await fetch(`${SCRIPT_URL}?action=resetDevice&pin=${encodeURIComponent(pin)}&q=${encodeURIComponent(q)}&_t=${Date.now()}`);
+          const json = await res.json();
+          if (json && json.status === "ok") {
+            await cargarEmpleadosYConfigDesdeSheets();
+            alert(json.message);
+          } else {
+            alert("Teléfono local liberado. En Google Sheets: " + (json.message || "No encontrado"));
+          }
+        } catch (err) {
+          alert("Teléfono local liberado. No se pudo verificar en Google Sheets por falta de conexión.");
+        }
+        verificarCampos();
+      }
+    } else if (pin !== null) {
+      alert("PIN incorrecto.");
+    }
+  }
+
+  async function iniciarVerificacionBiometrica(accion) {
+    const statusDiv = document.getElementById("status");
+
+    if (!window.PublicKeyCredential) {
+      marcarAsistencia(accion);
+      return;
+    }
+
+    statusDiv.style.color = "var(--slwa-green-dark)";
+    statusDiv.innerText = "🔒 Confirme con su huella dactilar...";
+
+    try {
+      const publicKey = {
+        challenge: new Uint8Array([21, 31, 105, 10, 45, 33, 120, 99]),
+        rp: { name: "Hypermarket SLWA C.A." },
+        user: {
+          id: new Uint8Array([1]),
+          name: document.getElementById("empleado").value,
+          displayName: document.getElementById("empleado").value
+        },
+        pubKeyCredParams: [{ alg: -7, type: "public-key" }],
+        timeout: 60000,
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+        attestation: "none"
+      };
+
+      await navigator.credentials.create({ publicKey });
+      marcarAsistencia(accion);
+    } catch (error) {
+      console.error(error);
+      statusDiv.style.color = "var(--danger-color)";
+      statusDiv.innerText = "❌ Verificación biométrica cancelada o fallida.";
+    }
+  }
+
+  function marcarAsistencia(accion) {
+    const empleado = document.getElementById("empleado").value;
+    const empInfo = EMPLEADOS_DATA[empleado] || {};
+    const sucursalSeleccionada = document.getElementById("sucursal").value;
+    const turno = document.getElementById("turno").value;
+    const statusDiv = document.getElementById("status");
+    const idDispositivoActual = obtenerIdDispositivoUnico();
+    const radioMaximo = Number(APP_CONFIG.radioMetros || 20);
+
+    if (!navigator.geolocation) {
+      alert("La geolocalización no está soportada en este dispositivo.");
+      return;
+    }
+
+    statusDiv.style.color = "var(--slwa-green-dark)";
+    statusDiv.innerText = "Verificando posición GPS exacta...";
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const latDevice = position.coords.latitude;
+        const lonDevice = position.coords.longitude;
+
+        const sucursalCoords = LOCACIONES[sucursalSeleccionada];
+        if (!sucursalCoords) {
+          statusDiv.style.color = "var(--danger-color)";
+          statusDiv.innerText = "❌ Coordenadas de la sucursal no configuradas.";
+          return;
+        }
+
+        const distanciaMetros = calcularDistancia(latDevice, lonDevice, sucursalCoords.lat, sucursalCoords.lng);
+
+        if (distanciaMetros > radioMaximo) {
+          statusDiv.style.color = "var(--danger-color)";
+          statusDiv.innerText = `❌ Fuera del radio de la sucursal. Estás a ${Math.round(distanciaMetros)}m (Máx: ${radioMaximo}m).`;
+          return;
+        }
+
+        const estadoRegistro = estadoForzadoTarde ? "Tarde (Autorizado)" : "A tiempo";
+
+        const payload = {
+          module: "asistencia",
+          id_unico: empInfo.id || "",
+          empleado: empleado,
+          cedula: empInfo.cedula || "",
+          sucursal: sucursalSeleccionada,
+          turno: turno,
+          accion: accion,
+          estado: estadoRegistro,
+          distancia: Math.round(distanciaMetros * 100) / 100,
+          latitud: latDevice,
+          longitud: lonDevice,
+          device_id: idDispositivoActual
+        };
+
+        statusDiv.innerText = "Enviando datos al sistema...";
+
+        fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        })
+        .then(() => {
+          localStorage.setItem(DEVICE_OWNER_KEY, empInfo.id || empleado);
+          localStorage.setItem(DEVICE_OWNER_NAME_KEY, empleado);
+
+          guardarUltimoMarcajeLocal(empInfo, accion);
+          if (EMPLEADOS_DATA[empleado]) {
+            EMPLEADOS_DATA[empleado].ultimoMarcajeHoy = accion;
+            if (!EMPLEADOS_DATA[empleado].deviceId) {
+              EMPLEADOS_DATA[empleado].deviceId = idDispositivoActual;
+            }
+          }
+
+          statusDiv.style.color = "var(--slwa-green-medium)";
+          statusDiv.innerText = `¡${accion} registrada con éxito en ${sucursalSeleccionada}!`;
+          document.getElementById("empleado").value = "";
+          document.getElementById("pinEmpleado").value = "";
+          document.getElementById("sucursal").value = "";
+          document.getElementById("turno").value = "";
+          document.getElementById("btnEntrada").disabled = true;
+          document.getElementById("btnSalida").disabled = true;
+          estadoForzadoTarde = false;
+        })
+        .catch(error => {
+          statusDiv.style.color = "var(--danger-color)";
+          statusDiv.innerText = "Error de conexión al guardar el registro.";
+          console.error(error);
+        });
+      },
+      () => {
+        statusDiv.style.color = "var(--danger-color)";
+        statusDiv.innerText = "Debe activar el GPS y permitir el acceso a la ubicación en su navegador.";
+      },
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  }
+
+  setInterval(verificarCampos, 60000);
+</script>
+
+</body>
+</html>
